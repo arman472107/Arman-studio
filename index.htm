@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arman AI Studio</title>
+<style>
+:root{--bg:#0b0b10;--card:#16161f;--gold:#e6b84a;--text:#f2f2f5;--mut:#9a9aa8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Noto Nastaliq Urdu",sans-serif;line-height:1.9}
+header{padding:14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #2a2a38}
+header h1{margin:0;font-size:20px;color:var(--gold)}
+#lang{padding:6px 14px;border:1px solid var(--gold);background:none;color:var(--gold);border-radius:20px;font-size:14px}
+.tabs{display:flex;gap:8px;padding:12px}
+.tabs button{flex:1;padding:12px;border:1px solid #2a2a38;background:var(--card);color:var(--text);border-radius:12px;font-size:16px}
+.tabs button.on{background:var(--gold);color:#000;font-weight:700}
+.panel{display:none;padding:0 14px 40px}.panel.on{display:block}
+label{display:block;margin:14px 0 6px;color:var(--gold)}
+textarea{width:100%;min-height:110px;background:var(--card);color:var(--text);border:1px solid #2a2a38;border-radius:12px;padding:12px;font-size:16px}
+.drop{background:var(--card);border:2px dashed #3a3a4c;border-radius:12px;padding:14px;text-align:center;color:var(--mut)}
+input[type=file]{display:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+video{width:100%;border-radius:12px;margin-top:8px}
+.go{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:var(--gold);color:#000;font-size:18px;font-weight:700}
+.note{color:var(--mut);font-size:13px;margin-top:6px}
+input[type=text],input[type=password],input[type=number]{width:100%;background:var(--card);color:var(--text);border:1px solid #2a2a38;border-radius:12px;padding:10px;font-size:16px}
+details{margin:0 14px;background:var(--card);border-radius:12px;padding:8px 12px}
+summary{color:var(--gold)}
+.dl{display:block;margin-top:10px;text-align:center;color:var(--gold)}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i="title"></h1>
+  <button id="lang"></button>
+</header>
+<details>
+  <summary data-i="settings"></summary>
+  <label data-i="token"></label>
+  <input type="password" id="tok" placeholder="hf_...">
+  <div class="note" data-i="tokNote"></div>
+</details>
+<div class="tabs">
+  <button class="on" data-t="i2v" data-i="tab1"></button>
+  <button data-t="mc" data-i="tab2"></button>
+</div>
+
+<section class="panel on" id="i2v">
+  <label data-i="prompt"></label>
+  <textarea id="p1" data-ph="ph1"></textarea>
+  <label data-i="img"></label>
+  <label class="drop" for="imgs" data-i="pickImg"></label>
+  <input type="file" id="imgs" accept="image/*">
+  <div class="grid" id="imgGrid"></div>
+  <label data-i="dur"></label>
+  <input type="number" id="dur" value="3.5" min="1" max="5" step="0.5">
+  <button class="go" id="g1" data-i="gen1"></button>
+  <div class="note" id="s1"></div>
+  <video id="out1" controls hidden></video>
+  <a class="dl" id="dl1" hidden download="arman-video.mp4" data-i="download"></a>
+</section>
+
+<section class="panel" id="mc">
+  <label data-i="prompt"></label>
+  <textarea id="p2" data-ph="ph2"></textarea>
+  <label data-i="imgs"></label>
+  <label class="drop" for="im2" data-i="pickImgs"></label>
+  <input type="file" id="im2" accept="image/*" multiple>
+  <div class="grid" id="im2g"></div>
+  <label data-i="refVid"></label>
+  <label class="drop" for="v2" data-i="pickVid"></label>
+  <input type="file" id="v2" accept="video/*">
+  <video id="v2p" controls hidden></video>
+  <button class="go" id="g2" data-i="gen2"></button>
+  <div class="note" id="s2"></div>
+</section>
+
+<script>
+const T={
+ur:{title:"ارمان اے آئی اسٹوڈیو",btn:"English",tab1:"امیج ٹو ویڈیو",tab2:"موشن کنٹرول",prompt:"پرامپٹ",
+imgs:"تصاویر (1 سے 10)",pickImgs:"تصاویر چنیں",img:"تصویر",pickImg:"تصویر چنیں",refVid:"ریفرنس ویڈیو",pickVid:"ویڈیو چنیں",
+gen1:"ویڈیو بنائیں",gen2:"موشن کنٹرول چلائیں",
+ph1:"ویڈیو کیسی ہو، یہاں لکھیں...",ph2:"مثلاً: سین میں چہرہ میری تصویر والا ہو...",
+max:"زیادہ سے زیادہ 10 تصاویر",e1:"تصویر یا پرامپٹ دیں۔",e2:"تصویر اور ریفرنس ویڈیو دونوں ضروری ہیں۔",
+ready:"ڈیزائن تیار ہے۔ جنریشن کا کنکشن اگلے مرحلے میں جڑے گا۔",settings:"سیٹنگز",token:"ہیگنگ فیس ٹوکن",tokNote:"یہ صرف آپ کے فون میں محفوظ رہتا ہے۔",dur:"ویڈیو کے سیکنڈ (1 سے 5)",download:"ویڈیو ڈاؤنلوڈ کریں",up:"تصویر اپ لوڈ ہو رہی ہے...",wait:"ویڈیو بن رہی ہے، 1 سے 3 منٹ لگ سکتے ہیں...",done:"ویڈیو تیار ہے۔",fail:"ناکام رہا۔ دوبارہ کوشش کریں۔ وجہ: "},
+en:{title:"Arman AI Studio",btn:"اردو",tab1:"Image to Video",tab2:"Motion Control",prompt:"Prompt",
+imgs:"Images (1 to 10)",pickImgs:"Choose images",img:"Image",pickImg:"Choose image",refVid:"Reference video",pickVid:"Choose video",
+gen1:"Create video",gen2:"Run motion control",
+ph1:"Describe the video here...",ph2:"e.g. Use my photo's face in the scene...",
+max:"Maximum 10 images",e1:"Add an image or a prompt.",e2:"Both an image and a reference video are required.",
+ready:"The design is ready. The generation connection will be added in the next step.",settings:"Settings",token:"Hugging Face token",tokNote:"Stored only on your phone.",dur:"Video seconds (1 to 5)",download:"Download video",up:"Uploading image...",wait:"Creating the video, this can take 1 to 3 minutes...",done:"Video is ready.",fail:"Failed. Please try again. Reason: "}
+};
+const $=id=>document.getElementById(id);
+let L='ur';
+try{L=localStorage.getItem('lang')||'ur'}catch(e){}
+function apply(){
+  const t=T[L];
+  document.documentElement.lang=L;
+  document.documentElement.dir=L==='ur'?'rtl':'ltr';
+  document.title=t.title;
+  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t[e.dataset.i]);
+  document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
+  $('lang').textContent=t.btn;
+  ['s1','s2'].forEach(i=>$(i).textContent='');
+}
+$('lang').onclick=()=>{L=L==='ur'?'en':'ur';try{localStorage.setItem('lang',L)}catch(e){}apply()};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button,.panel').forEach(e=>e.classList.remove('on'));
+  b.classList.add('on');$(b.dataset.t).classList.add('on');
+});
+function showImgs(input,grid,max){
+  input.onchange=()=>{
+    grid.innerHTML='';
+    [...input.files].slice(0,max).forEach(f=>{
+      const i=document.createElement('img');i.src=URL.createObjectURL(f);grid.appendChild(i);
+    });
+    if(input.files.length>max)alert(T[L].max);
+  };
+}
+function showVid(input,v){
+  input.onchange=()=>{const f=input.files[0];if(f){v.src=URL.createObjectURL(f);v.hidden=false}};
+}
+showImgs($('imgs'),$('imgGrid'),1);
+showImgs($('im2'),$('im2g'),10);
+showVid($('v2'),$('v2p'));
+const SPACE='https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space';
+try{$('tok').value=localStorage.getItem('hftok')||''}catch(e){}
+$('tok').onchange=()=>{try{localStorage.setItem('hftok',$('tok').value.trim())}catch(e){}};
+$('g1').onclick=async()=>{
+  const f=$('imgs').files[0],s=$('s1'),b=$('g1');
+  if(!f){s.textContent=T[L].e1;return}
+  const tok=$('tok').value.trim();
+  const H=tok?{Authorization:'Bearer '+tok}:{};
+  b.disabled=true;$('out1').hidden=true;$('dl1').hidden=true;
+  try{
+    s.textContent=T[L].up;
+    const fd=new FormData();fd.append('files',f);
+    const up=await fetch(SPACE+'/gradio_api/upload',{method:'POST',headers:H,body:fd});
+    if(!up.ok)throw new Error('upload '+up.status);
+    const path=(await up.json())[0];
+    s.textContent=T[L].wait;
+    const dur=Math.min(5,Math.max(1,parseFloat($('dur').value)||3.5));
+    const body={data:[
+      {path:path,meta:{_type:'gradio.FileData'}},
+      $('p1').value.trim()||'make this image come alive, cinematic motion, smooth animation',
+      6,'blurry, low quality, static, distorted, watermark',dur,1,1,42,true]};
+    const c=await fetch(SPACE+'/gradio_api/call/generate_video',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!c.ok)throw new Error('call '+c.status);
+    const id=(await c.json()).event_id;
+    const txt=await (await fetch(SPACE+'/gradio_api/call/generate_video/'+id,{headers:H})).text();
+    const m=txt.match(/event: (\w+)\s*\ndata: (.*)/g)||[];
+    const last=m[m.length-1]||'';
+    if(!last.startsWith('event: complete'))throw new Error(last.replace(/\s+/g,' ').slice(0,150)||'no result');
+    const data=JSON.parse(last.split('data: ')[1]);
+    const v=data[0];
+    const url=(v.video&&v.video.url)||v.url;
+    if(!url)throw new Error('no video url');
+    $('out1').src=url;$('out1').hidden=false;
+    $('dl1').href=url;$('dl1').hidden=false;
+    s.textContent=T[L].done;
+  }catch(e){s.textContent=T[L].fail+e.message}
+  b.disabled=false;
+};
+$('g2').onclick=()=>{
+  $('s2').textContent=(!$('im2').files.length||!$('v2').files.length)?T[L].e2:T[L].ready;
+};
+apply();
+</script>
+</body>
+</html>
